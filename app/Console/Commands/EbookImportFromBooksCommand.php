@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Ebook;
 use App\Models\Peminjaman;
 use Illuminate\Console\Command;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -406,6 +407,7 @@ class EbookImportFromBooksCommand extends Command
             return null;
         }
 
+        /** @var FilesystemAdapter $disk */
         $disk = Storage::disk('s3');
         try {
             $source = $this->storageKey($cover);
@@ -433,6 +435,7 @@ class EbookImportFromBooksCommand extends Command
             return ltrim($cover, '/');
         }
 
+        /** @var FilesystemAdapter $disk */
         $disk = Storage::disk('s3');
         $probe = '__silaras_ebook_import_probe__';
         $probeUrl = $disk->url($probe);
@@ -451,7 +454,14 @@ class EbookImportFromBooksCommand extends Command
 
     private function coverUrl(string $cover): string
     {
-        return str_contains($cover, '://') ? $cover : Storage::disk('s3')->url($cover);
+        if (str_contains($cover, '://')) {
+            return $cover;
+        }
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('s3');
+
+        return $disk->url($cover);
     }
 
     private function readMapping(string $path): array

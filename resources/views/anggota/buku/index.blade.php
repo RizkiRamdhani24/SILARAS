@@ -29,7 +29,7 @@
         <input
             type="text"
             name="q"
-            value="{{ request('q') }}"
+            value="{{ $search ?? request('q') }}"
             placeholder="Cari judul, pengarang, atau penerbit..."
             style="flex:1; padding:12px; border:1px solid #ddd; border-radius:8px;">
 
@@ -101,7 +101,13 @@
         {{ $buku->links() }}
     </div>
     @else
-    <p>Belum ada buku yang tersedia.</p>
+    <p>
+        @if (!empty($search))
+        Tidak ada buku yang cocok dengan pencarian "{{ $search }}".
+        @else
+        Belum ada buku yang tersedia.
+        @endif
+    </p>
     @endif
 
 </div>
