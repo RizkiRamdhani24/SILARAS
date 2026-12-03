@@ -126,6 +126,12 @@ input {
 .member-date .member-icon {
     color: #0037b0;
 }
+.member-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-left: auto;
+}
 .member-logout-top {
     border: 0;
     border-radius: 999px;
@@ -2411,6 +2417,9 @@ textarea {
         width: auto;
         flex: 1;
         font-size: 13px;
+    }
+    .member-header-actions {
+        gap: 10px;
     }
     .member-sidebar {
         top: 0;

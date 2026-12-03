@@ -10,7 +10,7 @@
         <span>{{ now()->format('l, j F Y') }}</span>
     </p>
 
-    <div class="ml-auto flex items-center gap-3">
+    <div class="ml-auto flex shrink-0 items-center justify-end gap-3">
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">
