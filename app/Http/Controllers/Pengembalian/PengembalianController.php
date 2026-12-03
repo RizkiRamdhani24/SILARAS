@@ -136,9 +136,9 @@ class PengembalianController extends Controller
         if ($search !== '') {
             $query->whereHas('peminjaman', function ($loans) use ($search) {
                 $loans->whereHas('anggota', function ($members) use ($search) {
-                    $members->where('nama_anggota', 'like', "%{$search}%");
+                    $members->whereRaw('LOWER(nama_anggota) LIKE LOWER(?)', ["%{$search}%"]);
                 })->orWhereHas('buku', function ($books) use ($search) {
-                    $books->where('judul_buku', 'like', "%{$search}%");
+                    $books->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ["%{$search}%"]);
                 });
             });
         }

@@ -65,8 +65,8 @@ class TransaksiController extends Controller
 
             if ($search !== '') {
                 $loans->where(function (Builder $query) use ($search) {
-                    $query->where('a.nama_anggota', 'like', "%{$search}%")
-                        ->orWhere('b.judul_buku', 'like', "%{$search}%")
+                    $query->whereRaw('LOWER(a.nama_anggota) LIKE LOWER(?)', ["%{$search}%"])
+                        ->orWhereRaw('LOWER(b.judul_buku) LIKE LOWER(?)', ["%{$search}%"])
                         ->orWhereRaw('CAST(p.id_peminjaman AS VARCHAR) LIKE ?', ["%{$search}%"])
                         ->orWhereRaw('CAST(a.id_anggota AS VARCHAR) LIKE ?', ["%{$search}%"]);
                 });
@@ -95,8 +95,8 @@ class TransaksiController extends Controller
 
             if ($search !== '') {
                 $returns->where(function (Builder $query) use ($search) {
-                    $query->where('a.nama_anggota', 'like', "%{$search}%")
-                        ->orWhere('b.judul_buku', 'like', "%{$search}%")
+                    $query->whereRaw('LOWER(a.nama_anggota) LIKE LOWER(?)', ["%{$search}%"])
+                        ->orWhereRaw('LOWER(b.judul_buku) LIKE LOWER(?)', ["%{$search}%"])
                         ->orWhereRaw('CAST(r.id_pengembalian AS VARCHAR) LIKE ?', ["%{$search}%"])
                         ->orWhereRaw('CAST(p.id_peminjaman AS VARCHAR) LIKE ?', ["%{$search}%"])
                         ->orWhereRaw('CAST(a.id_anggota AS VARCHAR) LIKE ?', ["%{$search}%"]);
@@ -127,8 +127,8 @@ class TransaksiController extends Controller
 
             if ($search !== '') {
                 $payments->where(function (Builder $query) use ($search) {
-                    $query->where('a.nama_anggota', 'like', "%{$search}%")
-                        ->orWhere('b.judul_buku', 'like', "%{$search}%")
+                    $query->whereRaw('LOWER(a.nama_anggota) LIKE LOWER(?)', ["%{$search}%"])
+                        ->orWhereRaw('LOWER(b.judul_buku) LIKE LOWER(?)', ["%{$search}%"])
                         ->orWhereRaw('CAST(pd.id_pembayaran_denda AS VARCHAR) LIKE ?', ["%{$search}%"])
                         ->orWhereRaw('CAST(td.id_tagihan_denda AS VARCHAR) LIKE ?', ["%{$search}%"])
                         ->orWhereRaw('CAST(a.id_anggota AS VARCHAR) LIKE ?', ["%{$search}%"]);

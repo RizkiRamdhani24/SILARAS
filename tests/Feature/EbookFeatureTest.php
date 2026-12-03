@@ -374,9 +374,10 @@ class EbookFeatureTest extends TestCase
 
         auth('petugas')->logout();
         $this->actingAs($member, 'anggota')
-            ->get(route('anggota.ebook.index', ['q' => 'Penulis Dicari']))
+            ->get(route('anggota.ebook.index', ['q' => 'PENULIS DICARI']))
             ->assertOk()
             ->assertSee('Cari Ebook')
+            ->assertSee('Penulis Dicari')
             ->assertDontSee('Ebook Tidak Cocok')
             ->assertDontSee($ebook->link_drive)
             ->assertDontSee('catalog-pagination');

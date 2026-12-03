@@ -158,11 +158,11 @@ Route::prefix('anggota')->name('anggota.')->middleware('role.anggota')->group(fu
 
         if ($search !== '') {
             $query->where(function (Builder $books) use ($search) {
-                $books->where('judul_buku', 'like', '%'.$search.'%')
-                    ->orWhere('pengarang', 'like', '%'.$search.'%')
-                    ->orWhere('penerbit', 'like', '%'.$search.'%')
-                    ->orWhere('kategori', 'like', '%'.$search.'%')
-                    ->orWhere('isbn', 'like', '%'.$search.'%');
+                $books->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ['%'.$search.'%'])
+                    ->orWhereRaw('LOWER(pengarang) LIKE LOWER(?)', ['%'.$search.'%'])
+                    ->orWhereRaw('LOWER(penerbit) LIKE LOWER(?)', ['%'.$search.'%'])
+                    ->orWhereRaw('LOWER(kategori) LIKE LOWER(?)', ['%'.$search.'%'])
+                    ->orWhereRaw('LOWER(isbn) LIKE LOWER(?)', ['%'.$search.'%']);
             });
         }
 

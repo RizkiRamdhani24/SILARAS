@@ -25,8 +25,8 @@ class EbookController extends Controller
         $ebooks = Ebook::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('judul', 'like', '%'.$search.'%')
-                        ->orWhere('penulis', 'like', '%'.$search.'%');
+                    $query->whereRaw('LOWER(judul) LIKE LOWER(?)', ['%'.$search.'%'])
+                        ->orWhereRaw('LOWER(penulis) LIKE LOWER(?)', ['%'.$search.'%']);
                 });
             })
             ->orderBy('judul')

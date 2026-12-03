@@ -87,9 +87,9 @@ class DendaController extends Controller
         if ($search !== '') {
             $tagihanQuery->where(function ($bills) use ($search) {
                 $bills->whereHas('anggota', function ($members) use ($search) {
-                    $members->where('nama_anggota', 'like', "%{$search}%");
+                    $members->whereRaw('LOWER(nama_anggota) LIKE LOWER(?)', ["%{$search}%"]);
                 })->orWhereHas('peminjaman.buku', function ($books) use ($search) {
-                    $books->where('judul_buku', 'like', "%{$search}%");
+                    $books->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ["%{$search}%"]);
                 });
 
                 if (ctype_digit($search)) {

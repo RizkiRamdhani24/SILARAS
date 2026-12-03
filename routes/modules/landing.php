@@ -24,10 +24,10 @@ Route::get('/', function (Request $request) {
 
         if ($search !== '') {
             $bookQuery->where(function (Builder $query) use ($search) {
-                $query->where('judul_buku', 'like', '%' . $search . '%')
-                    ->orWhere('pengarang', 'like', '%' . $search . '%')
-                    ->orWhere('penerbit', 'like', '%' . $search . '%')
-                    ->orWhere('isbn', 'like', '%' . $search . '%');
+                $query->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ['%' . $search . '%'])
+                    ->orWhereRaw('LOWER(pengarang) LIKE LOWER(?)', ['%' . $search . '%'])
+                    ->orWhereRaw('LOWER(penerbit) LIKE LOWER(?)', ['%' . $search . '%'])
+                    ->orWhereRaw('LOWER(isbn) LIKE LOWER(?)', ['%' . $search . '%']);
             });
         }
 

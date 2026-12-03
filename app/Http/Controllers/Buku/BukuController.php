@@ -30,9 +30,9 @@ class BukuController extends Controller
             $keyword = $request->q;
 
             $query->where(function ($q) use ($keyword) {
-                $q->where('judul_buku', 'like', "%{$keyword}%")
-                    ->orWhere('pengarang', 'like', "%{$keyword}%")
-                    ->orWhere('penerbit', 'like', "%{$keyword}%");
+                $q->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ["%{$keyword}%"])
+                    ->orWhereRaw('LOWER(pengarang) LIKE LOWER(?)', ["%{$keyword}%"])
+                    ->orWhereRaw('LOWER(penerbit) LIKE LOWER(?)', ["%{$keyword}%"]);
             });
         }
 
@@ -332,10 +332,10 @@ class BukuController extends Controller
 
         if ($search !== '') {
             $query->where(function ($books) use ($search) {
-                $books->where('judul_buku', 'like', "%{$search}%")
-                    ->orWhere('pengarang', 'like', "%{$search}%")
-                    ->orWhere('penerbit', 'like', "%{$search}%")
-                    ->orWhere('isbn', 'like', "%{$search}%");
+                $books->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ["%{$search}%"])
+                    ->orWhereRaw('LOWER(pengarang) LIKE LOWER(?)', ["%{$search}%"])
+                    ->orWhereRaw('LOWER(penerbit) LIKE LOWER(?)', ["%{$search}%"])
+                    ->orWhereRaw('LOWER(isbn) LIKE LOWER(?)', ["%{$search}%"]);
             });
         }
 
@@ -494,9 +494,9 @@ class BukuController extends Controller
             $keyword = $request->q;
 
             $query->where(function ($q) use ($keyword) {
-                $q->where('judul_buku', 'like', "%{$keyword}%")
-                    ->orWhere('pengarang', 'like', "%{$keyword}%")
-                    ->orWhere('penerbit', 'like', "%{$keyword}%");
+                $q->whereRaw('LOWER(judul_buku) LIKE LOWER(?)', ["%{$keyword}%"])
+                    ->orWhereRaw('LOWER(pengarang) LIKE LOWER(?)', ["%{$keyword}%"])
+                    ->orWhereRaw('LOWER(penerbit) LIKE LOWER(?)', ["%{$keyword}%"]);
             });
         }
 

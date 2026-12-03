@@ -126,27 +126,6 @@ input {
 .member-date .member-icon {
     color: #0037b0;
 }
-.member-search {
-    display: flex;
-    height: 34px;
-    flex: 1;
-    align-items: center;
-    gap: 9px;
-    max-width: 330px;
-    margin-left: auto;
-    padding: 0 14px;
-    border-radius: 9px;
-    background: #f2f3ff;
-    color: #747686;
-}
-.member-search input {
-    width: 100%;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: #131b2e;
-    font-size: 13px;
-}
 .member-logout-top {
     border: 0;
     border-radius: 999px;
@@ -897,8 +876,7 @@ input {
     color: #0038a3;
 }
 .button:focus-visible,
-.member-sidebar a:focus-visible,
-.member-search:focus-within {
+.member-sidebar a:focus-visible {
     outline: 3px solid #93c5fd;
     outline-offset: 2px;
 }
@@ -2280,7 +2258,6 @@ input {
 .book-back,
 .member-menu-toggle,
 .member-sidebar-close,
-.member-search,
 .catalog-search,
 input,
 textarea {
@@ -2347,9 +2324,6 @@ textarea {
     }
     .member-date {
         min-width: 0;
-    }
-    .member-search {
-        max-width: 260px;
     }
     .member-stats {
         grid-template-columns: repeat(2, 1fr);
@@ -2437,11 +2411,6 @@ textarea {
         width: auto;
         flex: 1;
         font-size: 13px;
-    }
-    .member-search {
-        order: 2;
-        max-width: none;
-        flex-basis: 100%;
     }
     .member-sidebar {
         top: 0;

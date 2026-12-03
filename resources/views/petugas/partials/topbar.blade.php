@@ -11,15 +11,6 @@
     </p>
 
     <div class="ml-auto flex items-center gap-3">
-        <label class="relative hidden md:block">
-            <span class="sr-only">Cari buku, anggota, atau nomor pinjam</span>
-            <span class="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-slate-400">
-                @include('petugas.partials.icon', ['name' => 'search', 'class' => 'size-4'])
-            </span>
-            <input type="search" placeholder="Cari buku, anggota, no. pinjam..."
-                   class="w-72 rounded-xl border-0 bg-[#EEF1F8] py-2.5 pl-10 pr-4 text-sm placeholder:text-slate-400 focus:ring-2 focus:ring-blue-600 focus:outline-none lg:w-96">
-        </label>
-
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">
