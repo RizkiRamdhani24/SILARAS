@@ -9,6 +9,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -128,6 +129,31 @@ class PasswordResetTest extends TestCase
             ->assertSessionDoesntHaveErrors();
 
         Notification::assertNothingSent();
+    }
+
+    public function test_mail_transport_failure_does_not_reveal_whether_the_email_is_registered(): void
+    {
+        $member = Anggota::create([
+            'nama_anggota' => 'Anggota Uji',
+            'email_anggota' => 'anggota@example.test',
+            'password' => 'KataLama-123',
+        ]);
+        Notification::shouldReceive('send')
+            ->once()
+            ->andThrow(new TransportException('SMTP tidak tersedia.'));
+
+        $response = $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => $member->email_anggota])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHas(
+                'status',
+                'Jika email tersebut terdaftar dan layanan email tersedia, tautan untuk mengatur ulang kata sandi akan dikirim.'
+            );
+
+        $this->assertSame(
+            'Jika email tersebut terdaftar dan layanan email tersedia, tautan untuk mengatur ulang kata sandi akan dikirim.',
+            $response->getSession()->get('status')
+        );
     }
 
     private function resetTokenSentTo(Anggota|Petugas $user): string

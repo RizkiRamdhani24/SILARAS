@@ -18,10 +18,12 @@
             </button>
         </form>
 
-        <button type="button" class="relative grid size-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Notifikasi">
+        <a href="{{ route('petugas.notifikasi.index') }}" class="relative grid size-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Notifikasi petugas">
             @include('petugas.partials.icon', ['name' => 'bell'])
-            <span class="absolute right-2.5 top-2.5 size-2 rounded-full bg-red-600 ring-2 ring-white"></span>
-        </button>
+            @if (($jumlahNotifikasiPetugasBelumDibaca ?? 0) > 0)
+                <span class="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-5 text-white">{{ $jumlahNotifikasiPetugasBelumDibaca > 99 ? '99+' : $jumlahNotifikasiPetugasBelumDibaca }}</span>
+            @endif
+        </a>
 
         <a href="{{ route('petugas.profile') }}"
            class="grid size-10 place-items-center rounded-full bg-blue-700 text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"

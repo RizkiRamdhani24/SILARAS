@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Anggota;
 use App\Models\Buku;
 use App\Models\Peminjaman;
+use App\Models\Petugas;
 use App\Services\DendaService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -73,6 +74,17 @@ class PeminjamanController extends Controller
             }
 
             return back()->with('error', $message);
+        }
+
+        foreach (Petugas::query()->get(['id_petugas']) as $petugas) {
+            app(DendaService::class)->buatNotifikasi(
+                null,
+                $petugas->id_petugas,
+                'Pengajuan peminjaman baru',
+                'Anggota mengajukan peminjaman #' . $hasil->id_peminjaman . ' dan menunggu validasi.',
+                'peminjaman',
+                route('petugas.peminjaman.show', $hasil->id_peminjaman)
+            );
         }
 
         if ($request->expectsJson()) {

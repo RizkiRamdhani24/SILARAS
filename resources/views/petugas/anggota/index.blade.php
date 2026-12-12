@@ -25,6 +25,9 @@
     @if (session('error'))
         <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
     @endif
+    @if ($errors->has('ids'))
+        <div role="alert" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Pilih setidaknya satu anggota untuk mencetak kartu.</div>
+    @endif
 
     <div class="flex flex-wrap items-start justify-between gap-4 pt-6">
         <div class="max-w-2xl">
@@ -32,14 +35,15 @@
             <p class="mt-1 text-sm text-slate-600">Verifikasi akun pemustaka, pemantauan status pinjaman aktif, serta rekonsiliasi denda sirkulasi secara terpadu.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="button" data-demo-click="Tampilan contoh: cetak kartu belum terhubung ke backend."
+            <form id="cetak-kartu-anggota" method="GET" action="{{ route('petugas.anggota.kartu') }}"></form>
+            <button type="submit" form="cetak-kartu-anggota"
                     class="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold shadow-sm ring-1 ring-slate-100 hover:bg-slate-50">
                 @include('petugas.partials.icon', ['name' => 'id-card', 'class' => 'size-4']) Cetak Kartu Anggota
             </button>
-            <button type="button" data-demo-click="Tampilan contoh: tambah anggota belum terhubung ke backend."
+            <a href="{{ route('petugas.anggota.create') }}"
                     class="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800">
                 @include('petugas.partials.icon', ['name' => 'plus-circle', 'class' => 'size-4']) Tambah Anggota Baru
-            </button>
+            </a>
         </div>
     </div>
 
@@ -65,10 +69,17 @@
                 <input type="search" data-search="#tabel-anggota" placeholder="Cari nama anggota, ID (AGT-...), atau email..."
                        class="w-full rounded-xl border-0 bg-[#EEF1F8] py-2.5 pl-10 pr-4 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
             </label>
-            <button type="button" data-demo-click="Tampilan contoh: filter lanjutan belum tersedia."
-                    class="flex items-center gap-2 rounded-xl bg-[#EEF1F8] px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50">
-                @include('petugas.partials.icon', ['name' => 'filter', 'class' => 'size-4']) Filter
-            </button>
+            <label class="flex items-center gap-2 rounded-xl bg-[#EEF1F8] px-3 py-2 text-sm font-semibold text-slate-700">
+                @include('petugas.partials.icon', ['name' => 'filter', 'class' => 'size-4'])
+                <span class="sr-only">Filter anggota</span>
+                <select data-filter-status class="border-0 bg-transparent py-0 pr-7 text-sm focus:ring-0">
+                    <option value="all">Semua status</option>
+                    <option value="aktif">Aktif</option>
+                    <option value="ditangguhkan">Ditangguhkan</option>
+                    <option value="tunggakan">Ada tunggakan</option>
+                    <option value="bebas">Bebas denda</option>
+                </select>
+            </label>
         </div>
 
         <div class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,27,61,0.06)] ring-1 ring-slate-100">
@@ -90,8 +101,8 @@
                             @php
                                 $inisial = collect(explode(' ', $a['nama']))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
                             @endphp
-                            <tr @class(['align-middle', 'bg-red-50/50' => $a['status'] === 'Ditangguhkan']) data-cat="{{ $a['cat'] }}">
-                                <td class="py-4 pl-5"><input type="checkbox" data-row-check class="size-4 rounded border-slate-300" aria-label="Pilih {{ $a['nama'] }}"></td>
+                            <tr @class(['align-middle', 'bg-red-50/50' => $a['status'] === 'Ditangguhkan']) data-cat="{{ $a['cat'] }}" data-status="{{ strtolower($a['status']) }}">
+                                <td class="py-4 pl-5"><input type="checkbox" form="cetak-kartu-anggota" name="ids[]" value="{{ $a['id_anggota'] }}" data-row-check class="size-4 rounded border-slate-300" aria-label="Pilih {{ $a['nama'] }}"></td>
                                 <td class="px-3 py-4"><p class="font-bold text-blue-700">{{ $a['id'] }}</p><p class="text-xs text-slate-500">{{ $a['induk'] }}</p></td>
                                 <td class="px-3 py-4">
                                     <div class="flex items-center gap-3">
@@ -112,13 +123,19 @@
                                 <td class="px-3 py-4"><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {{ $pil[$a['status']] }}"><span class="size-1.5 rounded-full bg-current"></span>{{ $a['status'] }}</span></td>
                                 <td class="px-3 py-4 pr-5">
                                     <div class="flex justify-end gap-1 text-slate-500">
-                                        <button type="button" data-demo-click="Tampilan contoh: ubah data {{ $a['nama'] }} belum terhubung." class="grid size-9 place-items-center rounded-lg hover:bg-blue-50 hover:text-blue-700" aria-label="Ubah {{ $a['nama'] }}">@include('petugas.partials.icon', ['name' => 'pencil', 'class' => 'size-4'])</button>
-                                        <button type="button" data-demo-click="Tampilan contoh: kartu QR {{ $a['nama'] }} belum terhubung." class="grid size-9 place-items-center rounded-lg hover:bg-blue-50 hover:text-blue-700" aria-label="Kartu QR {{ $a['nama'] }}">@include('petugas.partials.icon', ['name' => 'qr', 'class' => 'size-4'])</button>
+                                        <a href="{{ route('petugas.anggota.edit', $a['id_anggota']) }}" class="grid size-9 place-items-center rounded-lg hover:bg-blue-50 hover:text-blue-700" aria-label="Ubah {{ $a['nama'] }}">@include('petugas.partials.icon', ['name' => 'pencil', 'class' => 'size-4'])</a>
+                                        <a href="{{ route('petugas.anggota.kartu', ['ids' => [$a['id_anggota']]]) }}" class="grid size-9 place-items-center rounded-lg hover:bg-blue-50 hover:text-blue-700" aria-label="Kartu QR {{ $a['nama'] }}">@include('petugas.partials.icon', ['name' => 'qr', 'class' => 'size-4'])</a>
                                         @if ($a['status'] === 'Aktif')
                                             <form method="POST" action="{{ route('petugas.anggota.nonaktifkan', $a['id_anggota']) }}" data-confirm="Nonaktifkan akun {{ $a['nama'] }}?" data-confirm-title="Nonaktifkan anggota" data-confirm-variant="danger" data-confirm-label="Ya, nonaktifkan">
                                                 @csrf
                                                 @method('PATCH')
                                                 <button type="submit" @disabled(! $a['can_disable']) class="grid size-9 place-items-center rounded-lg hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Nonaktifkan {{ $a['nama'] }}" title="{{ $a['can_disable'] ? 'Nonaktifkan akun' : 'Harus bebas pinjaman aktif dan tunggakan denda' }}">@include('petugas.partials.icon', ['name' => 'ban', 'class' => 'size-4'])</button>
+                                            </form>
+                                        @else
+                                            <form method="POST" action="{{ route('petugas.anggota.aktifkan', $a['id_anggota']) }}" data-confirm="Aktifkan kembali akun {{ $a['nama'] }}?" data-confirm-title="Aktifkan anggota" data-confirm-label="Ya, aktifkan">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Aktifkan</button>
                                             </form>
                                         @endif
                                     </div>

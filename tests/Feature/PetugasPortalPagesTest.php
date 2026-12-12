@@ -23,12 +23,21 @@ class PetugasPortalPagesTest extends TestCase
 
         Schema::create('anggota', function (Blueprint $table) {
             $table->id('id_anggota');
-            $table->string('nama_anggota');
+            $table->string('nama_anggota')->nullable();
+            $table->string('email_anggota')->nullable()->unique();
+            $table->string('no_telp', 20)->nullable();
+            $table->string('password')->nullable();
+            $table->string('remember_token')->nullable();
+            $table->string('status_anggota')->default('aktif');
+            $table->timestamps();
         });
 
         Schema::create('petugas', function (Blueprint $table) {
             $table->id('id_petugas');
             $table->string('nama_petugas');
+            $table->string('email_petugas')->nullable()->unique();
+            $table->string('password')->nullable();
+            $table->string('remember_token')->nullable();
             $table->timestamps();
         });
 
@@ -280,6 +289,106 @@ class PetugasPortalPagesTest extends TestCase
         ) {
             $this->get($uri)->assertForbidden();
         }
+    }
+
+    public function test_petugas_can_create_edit_reactivate_and_print_member_cards(): void
+    {
+        $staff = Petugas::query()->create(['nama_petugas' => 'Petugas Anggota']);
+        $this->actingAs($staff, 'petugas');
+
+        $this->post(route('petugas.anggota.store'), [
+            'nama_anggota' => 'Anggota Uji Baru',
+            'email_anggota' => '  ANGGOTA@example.test ',
+            'no_telp' => '081234567890',
+            'password' => 'KataSandi-123',
+            'password_confirmation' => 'KataSandi-123',
+        ])->assertRedirect(route('petugas.anggota'));
+
+        $member = Anggota::query()->where('email_anggota', 'anggota@example.test')->firstOrFail();
+        $this->assertSame('aktif', $member->status_anggota);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('KataSandi-123', $member->password));
+
+        $this->put(route('petugas.anggota.update', $member->id_anggota), [
+            'nama_anggota' => 'Anggota Uji Diperbarui',
+            'email_anggota' => 'anggota@example.test',
+            'no_telp' => '081234567890',
+            'password' => '',
+            'password_confirmation' => '',
+        ])->assertRedirect(route('petugas.anggota'));
+
+        $member->update(['status_anggota' => Anggota::STATUS_NONAKTIF]);
+        $this->patch(route('petugas.anggota.aktifkan', $member->id_anggota))
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Akun anggota berhasil diaktifkan kembali.');
+
+        $this->assertSame(Anggota::STATUS_AKTIF, $member->fresh()->status_anggota);
+        $this->assertDatabaseHas('log_aktivitas', [
+            'objek' => 'anggota',
+            'aksi' => 'tambah',
+            'keterangan' => 'Anggota Uji Baru',
+        ]);
+        $this->assertDatabaseHas('log_aktivitas', [
+            'objek' => 'anggota',
+            'aksi' => 'ubah',
+            'keterangan' => 'aktifkan Anggota Uji Diperbarui',
+        ]);
+
+        $this->get(route('petugas.anggota.kartu', ['ids' => [$member->id_anggota]]))
+            ->assertOk()
+            ->assertSeeText('Anggota Uji Diperbarui')
+            ->assertSeeText('AGT-001')
+            ->assertSee('<svg', false)
+            ->assertDontSee('<?xml', false);
+    }
+
+    public function test_activity_date_filter_uses_jakarta_calendar_days(): void
+    {
+        $staff = Petugas::query()->create(['nama_petugas' => 'Petugas Filter Tanggal']);
+        $this->actingAs($staff, 'petugas');
+        DB::table('log_aktivitas')->insert([
+            [
+                'petugas_id' => $staff->id_petugas,
+                'nama_petugas' => $staff->nama_petugas,
+                'aksi' => 'uji',
+                'objek' => 'tanggal',
+                'keterangan' => 'sebelum tanggal lokal',
+                'waktu' => '2026-11-17 16:59:59',
+            ],
+            [
+                'petugas_id' => $staff->id_petugas,
+                'nama_petugas' => $staff->nama_petugas,
+                'aksi' => 'uji',
+                'objek' => 'tanggal',
+                'keterangan' => 'awal tanggal lokal',
+                'waktu' => '2026-11-17 17:00:00',
+            ],
+            [
+                'petugas_id' => $staff->id_petugas,
+                'nama_petugas' => $staff->nama_petugas,
+                'aksi' => 'uji',
+                'objek' => 'tanggal',
+                'keterangan' => 'akhir tanggal lokal',
+                'waktu' => '2026-11-18 16:59:59',
+            ],
+            [
+                'petugas_id' => $staff->id_petugas,
+                'nama_petugas' => $staff->nama_petugas,
+                'aksi' => 'uji',
+                'objek' => 'tanggal',
+                'keterangan' => 'hari berikutnya',
+                'waktu' => '2026-11-18 17:00:00',
+            ],
+        ]);
+
+        $this->get(route('petugas.log-aktivitas.index', [
+            'dari' => '2026-11-18',
+            'sampai' => '2026-11-18',
+        ]))
+            ->assertOk()
+            ->assertSeeText('awal tanggal lokal')
+            ->assertSeeText('akhir tanggal lokal')
+            ->assertDontSeeText('sebelum tanggal lokal')
+            ->assertDontSeeText('hari berikutnya');
     }
 
     public function test_petugas_can_create_book_with_cover_image(): void

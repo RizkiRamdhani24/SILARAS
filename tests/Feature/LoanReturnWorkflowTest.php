@@ -153,6 +153,7 @@ class LoanReturnWorkflowTest extends TestCase
     public function test_member_can_request_the_same_book_until_the_three_loan_limit_is_reached(): void
     {
         $member = $this->createMember('Anggota Kuota');
+        $staff = $this->createPetugas();
         $book = $this->createBook();
         $this->actingAs($member, 'anggota');
 
@@ -173,6 +174,11 @@ class LoanReturnWorkflowTest extends TestCase
             'id_anggota' => $member->id_anggota,
             'id_buku' => $book->id_buku,
             'durasi_peminjaman_hari' => 14,
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_petugas' => $staff->id_petugas,
+            'judul' => 'Pengajuan peminjaman baru',
+            'jenis' => 'peminjaman',
         ]);
     }
 

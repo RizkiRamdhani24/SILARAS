@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Denda;
 use App\Http\Controllers\Controller;
 use App\Exceptions\LogAktivitasException;
 use App\Models\PembayaranDenda;
+use App\Models\Petugas;
 use App\Models\TagihanDenda;
 use App\Services\DendaService;
 use App\Services\LogAktivitasService;
@@ -217,7 +218,7 @@ class DendaController extends Controller
                     throw new RuntimeException('Bukti pembayaran gagal disimpan.');
                 }
 
-                PembayaranDenda::create([
+                $pembayaran = PembayaranDenda::create([
                     'id_tagihan_denda' => $lockedTagihan->id_tagihan_denda,
                     'id_anggota' => $anggota->getAuthIdentifier(),
                     'metode_pembayaran' => 'qris',
@@ -235,6 +236,17 @@ class DendaController extends Controller
                     'denda',
                     route('anggota.denda.show', ['tagihan' => $lockedTagihan->id_tagihan_denda])
                 );
+
+                foreach (Petugas::query()->get(['id_petugas']) as $petugas) {
+                    $service->buatNotifikasi(
+                        null,
+                        $petugas->id_petugas,
+                        'Pembayaran denda menunggu verifikasi',
+                        'Anggota mengirim bukti pembayaran #' . $pembayaran->id_pembayaran_denda . '.',
+                        'denda',
+                        route('petugas.denda')
+                    );
+                }
             }, 3);
         } catch (Throwable $exception) {
             if ($path !== null) {
