@@ -110,8 +110,10 @@ Repository menggunakan alur branch berikut:
 
 Reset kata sandi tersedia untuk akun anggota dan petugas melalui email terdaftar. Login Google tetap tersedia; anggota yang mengatur ulang kata sandi juga dapat masuk menggunakan kata sandi lokal.
 
-Mailer lokal menggunakan `MAIL_MAILER=log`, sehingga email reset hanya dicatat ke log aplikasi. Agar email benar-benar terkirim di Railway, atur `MAIL_MAILER=smtp`, `MAIL_SCHEME=tls`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, dan `MAIL_FROM_NAME` sesuai penyedia SMTP. Pastikan `APP_URL` menunjuk ke URL aplikasi Railway.
+Mailer lokal menggunakan `MAIL_MAILER=log`, sehingga email reset hanya dicatat ke log aplikasi. Agar email benar-benar terkirim di Railway, atur `MAIL_MAILER=smtp`, `MAIL_SCHEME=tls`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, dan `MAIL_FROM_NAME` sesuai penyedia SMTP. Atur `APP_URL=https://silaras-production-5702dae7.up.railway.app` pada Variables Railway agar tautan yang dibuat aplikasi (misalnya reset kata sandi dan URL storage) memakai domain publik terbaru. Jika login Google digunakan, atur `GOOGLE_REDIRECT_URI=https://silaras-production-5702dae7.up.railway.app/auth/google/callback` dan daftarkan URI yang sama sebagai Authorized redirect URI pada konfigurasi OAuth Google.
 
-Setelah deploy migration baru, jalankan `php artisan migrate --force` pada environment Railway agar tabel token reset tersedia.
+Saat container Railway mulai, aplikasi menerapkan migration dengan `php artisan migrate --force` dan menjalankan Laravel Scheduler. Atur `APP_ENV=production` dan `APP_DEBUG=false` pada Variables Railway; container akan menolak berjalan di mode selain debug-off untuk mencegah detail error tampil ke pengguna.
+
+File QRIS yang tersedia di `storage/app/private/qris/qris.png` perlu disertakan dalam commit/deploy. Pastikan file tersebut tetap merupakan QRIS resmi SILARAS sebelum merilis.
 
 **Catatan:** Nama branch pada dokumen ini merupakan rancangan pembagian kerja. Pembuatan branch, sinkronisasi kode, dan penggabungan ke `develop` atau `main` harus dilakukan sesuai kondisi repository yang sebenarnya.

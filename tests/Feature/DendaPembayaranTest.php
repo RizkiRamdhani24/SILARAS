@@ -173,6 +173,7 @@ class DendaPembayaranTest extends TestCase
     {
         Storage::fake('s3');
         $member = $this->createMember('Anggota Pertama');
+        $staff = $this->createStaff();
         $bill = $this->createBill($member);
         $this->actingAs($member, 'anggota');
 
@@ -189,6 +190,11 @@ class DendaPembayaranTest extends TestCase
         Storage::disk('s3')->assertExists($payment->bukti_pembayaran);
         $this->assertSame(10000, app(DendaService::class)->sisaTagihanDalamSen($bill->fresh()));
         $this->assertSame('belum_lunas', $bill->fresh()->status_tagihan);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_petugas' => $staff->id_petugas,
+            'judul' => 'Pembayaran denda menunggu verifikasi',
+            'jenis' => 'denda',
+        ]);
 
         $this->post(route('anggota.denda.pembayaran.store', $bill), [
             'metode_pembayaran' => 'qris',

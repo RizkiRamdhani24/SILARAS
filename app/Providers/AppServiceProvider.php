@@ -44,5 +44,23 @@ class AppServiceProvider extends ServiceProvider
                 'jumlahNotifikasiBelumDibaca' => (clone $query)->where('is_dibaca', false)->count(),
             ]);
         });
+
+        View::composer('petugas.partials.topbar', function ($view): void {
+            $petugas = Auth::guard('petugas')->user();
+
+            if (! $petugas || ! Schema::hasTable('notifikasi')) {
+                $view->with('jumlahNotifikasiPetugasBelumDibaca', 0);
+
+                return;
+            }
+
+            $view->with(
+                'jumlahNotifikasiPetugasBelumDibaca',
+                Notifikasi::query()
+                    ->where('id_petugas', $petugas->getAuthIdentifier())
+                    ->where('is_dibaca', false)
+                    ->count()
+            );
+        });
     }
 }

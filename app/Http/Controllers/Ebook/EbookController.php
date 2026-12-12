@@ -22,11 +22,16 @@ class EbookController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
+        $search = strtr($search, [
+            '\\' => '\\\\',
+            '%' => '\\%',
+            '_' => '\\_',
+        ]);
         $ebooks = Ebook::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
-                    $query->whereRaw('LOWER(judul) LIKE LOWER(?)', ['%'.$search.'%'])
-                        ->orWhereRaw('LOWER(penulis) LIKE LOWER(?)', ['%'.$search.'%']);
+                    $query->whereRaw('LOWER(judul) LIKE LOWER(?) ESCAPE ?', ['%'.$search.'%', '\\'])
+                        ->orWhereRaw('LOWER(penulis) LIKE LOWER(?) ESCAPE ?', ['%'.$search.'%', '\\']);
                 });
             })
             ->orderBy('judul')

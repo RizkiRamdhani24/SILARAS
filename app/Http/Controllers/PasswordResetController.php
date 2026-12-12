@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PasswordResetController extends Controller
 {
@@ -108,13 +109,17 @@ class PasswordResetController extends Controller
             'email' => ['required', 'email', 'max:100'],
         ]);
 
-        Password::broker($broker)->sendResetLink([
-            $emailColumn => $data['email'],
-        ]);
+        try {
+            Password::broker($broker)->sendResetLink([
+                $emailColumn => $data['email'],
+            ]);
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+        }
 
         return back()->with(
             'status',
-            'Jika email tersebut terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim.'
+            'Jika email tersebut terdaftar dan layanan email tersedia, tautan untuk mengatur ulang kata sandi akan dikirim.'
         );
     }
 }

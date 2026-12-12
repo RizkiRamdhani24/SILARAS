@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
 use App\Models\LogAktivitas;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -12,8 +13,8 @@ class LogAktivitasController extends Controller
     public function index(Request $request): View
     {
         $validated = $request->validate([
-            'dari' => ['nullable', 'date'],
-            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+            'dari' => ['nullable', 'date_format:Y-m-d'],
+            'sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:dari'],
         ]);
 
         $query = LogAktivitas::query()
@@ -21,11 +22,16 @@ class LogAktivitasController extends Controller
             ->orderByDesc('id');
 
         if (! empty($validated['dari'])) {
-            $query->whereDate('waktu', '>=', $validated['dari']);
+            $mulai = Carbon::createFromFormat('!Y-m-d', $validated['dari'], 'Asia/Jakarta')
+                ->utc();
+            $query->where('waktu', '>=', $mulai);
         }
 
         if (! empty($validated['sampai'])) {
-            $query->whereDate('waktu', '<=', $validated['sampai']);
+            $akhir = Carbon::createFromFormat('!Y-m-d', $validated['sampai'], 'Asia/Jakarta')
+                ->addDay()
+                ->utc();
+            $query->where('waktu', '<', $akhir);
         }
 
         return view('petugas.log-aktivitas.index', [

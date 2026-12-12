@@ -60,7 +60,7 @@
 
     // Tabel: tab filter + pencarian digabung
     const terapkan = (tabel) => tabel.querySelectorAll('tbody tr').forEach((tr) => {
-        tr.hidden = Boolean(tr.dataset.hideTab || tr.dataset.hideSearch);
+        tr.hidden = Boolean(tr.dataset.hideTab || tr.dataset.hideSearch || tr.dataset.hideFilter);
     });
 
     document.querySelectorAll('[data-tabs]').forEach((grup) => {
@@ -83,6 +83,23 @@
             tabel.querySelectorAll('tbody tr').forEach((tr) => {
                 if (!q || tr.textContent.toLowerCase().includes(q)) delete tr.dataset.hideSearch;
                 else tr.dataset.hideSearch = '1';
+            });
+            terapkan(tabel);
+        });
+    });
+
+    document.querySelectorAll('[data-filter-status]').forEach((select) => {
+        const tabel = document.querySelector('#tabel-anggota');
+        if (!tabel) return;
+
+        select.addEventListener('change', () => {
+            const filter = select.value;
+            tabel.querySelectorAll('tbody tr').forEach((tr) => {
+                const matches = filter === 'all'
+                    || tr.dataset.status === filter
+                    || tr.dataset.cat === filter;
+                if (matches) delete tr.dataset.hideFilter;
+                else tr.dataset.hideFilter = '1';
             });
             terapkan(tabel);
         });
