@@ -383,6 +383,119 @@ class EbookFeatureTest extends TestCase
             ->assertDontSee('catalog-pagination');
     }
 
+    public function test_member_ebook_search_matches_substrings_at_start_middle_and_end_of_titles(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Ebook');
+        $matches = [
+            ['ebook' => $this->createEbook('StartNeedle berada di awal', 'Penulis Awal'), 'query' => 'StartNeedle'],
+            ['ebook' => $this->createEbook('Judul dengan MiddleNeedle di tengah', 'Penulis Tengah'), 'query' => 'MiddleNeedle'],
+            ['ebook' => $this->createEbook('Judul berakhir TailNeedle', 'Penulis Akhir'), 'query' => 'TailNeedle'],
+        ];
+        $unmatched = $this->createEbook('Judul Ebook Lain', 'Penulis Lain');
+
+        foreach ($matches as $match) {
+            $response = $this->actingAs($member, 'anggota')
+                ->get(route('anggota.ebook.index', ['q' => $match['query']]))
+                ->assertOk()
+                ->assertSee($match['ebook']->judul)
+                ->assertDontSee($unmatched->judul);
+
+            foreach ($matches as $otherMatch) {
+                if ($otherMatch['ebook']->isNot($match['ebook'])) {
+                    $response->assertDontSee($otherMatch['ebook']->judul);
+                }
+            }
+        }
+    }
+
+    public function test_member_ebook_search_matches_author_substrings_and_ignores_letter_case(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Penulis Ebook');
+        $ebook = $this->createEbook('Judul Tidak Memuat Kata Kunci', 'NamaPenulisAuthorNeedle');
+        $unmatched = $this->createEbook('Judul Tidak Cocok', 'Penulis Berbeda');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => 'aUtHoRnEeDlE']))
+            ->assertOk()
+            ->assertSee($ebook->judul)
+            ->assertDontSee($unmatched->judul);
+    }
+
+    public function test_member_ebook_search_matches_title_without_case_sensitivity(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Judul Ebook');
+        $ebook = $this->createEbook('Berani tidak disukai', 'Penulis Berani');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => 'bERaNi']))
+            ->assertOk()
+            ->assertSee($ebook->judul);
+    }
+
+    public function test_member_ebook_search_shows_no_results_when_neither_title_nor_author_matches(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Kosong Ebook');
+        $ebook = $this->createEbook('Judul yang Tidak Cocok', 'Penulis yang Tidak Cocok');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => 'TokenTidakDitemukan']))
+            ->assertOk()
+            ->assertSee('Tidak ada ebook yang cocok dengan pencarian')
+            ->assertDontSee($ebook->judul);
+    }
+
+    public function test_member_ebook_search_with_empty_keyword_shows_all_ebooks(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Ebook Kosong');
+        $first = $this->createEbook('Ebook Pertama untuk Kata Kosong', 'Penulis Pertama');
+        $second = $this->createEbook('Ebook Kedua untuk Kata Kosong', 'Penulis Kedua');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => '']))
+            ->assertOk()
+            ->assertSee($first->judul)
+            ->assertSee($second->judul);
+    }
+
+    public function test_member_ebook_search_with_whitespace_keyword_shows_all_ebooks(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Spasi Ebook');
+        $first = $this->createEbook('Ebook Pertama untuk Spasi', 'Penulis Pertama');
+        $second = $this->createEbook('Ebook Kedua untuk Spasi', 'Penulis Kedua');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => '   ']))
+            ->assertOk()
+            ->assertSee($first->judul)
+            ->assertSee($second->judul);
+    }
+
+    public function test_member_ebook_search_with_percent_keyword_matches_literal_percent_only(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Persen Ebook');
+        $matching = $this->createEbook('Ebook dengan tanda 100% nyata', 'Penulis Persen');
+        $unmatched = $this->createEbook('Ebook tanpa tanda khusus', 'Penulis Biasa');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => '%']))
+            ->assertOk()
+            ->assertSee($matching->judul)
+            ->assertDontSee($unmatched->judul);
+    }
+
+    public function test_member_ebook_search_with_underscore_keyword_matches_literal_underscore_only(): void
+    {
+        $member = $this->createMember('Anggota Pencarian Garis Bawah Ebook');
+        $matching = $this->createEbook('Panduan_ebook digital', 'Penulis Garis Bawah');
+        $unmatched = $this->createEbook('Panduan ebook digital', 'Penulis Biasa');
+
+        $this->actingAs($member, 'anggota')
+            ->get(route('anggota.ebook.index', ['q' => '_']))
+            ->assertOk()
+            ->assertSee($matching->judul)
+            ->assertDontSee($unmatched->judul);
+    }
+
     public function test_member_ebook_card_shows_placeholder_when_cover_is_empty(): void
     {
         Storage::fake('s3');
