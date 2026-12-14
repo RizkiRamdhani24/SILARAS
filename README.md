@@ -1,5 +1,5 @@
 # STRUKTUR PEMBAGIAN TUGAS DAN BRANCH GIT — SILARAS
-
+farid
 ## 1. Pembagian Tugas Programmer
 
 ### 1. Rizki Ramdhani — Ketua Divisi Programmer
