@@ -108,7 +108,7 @@ Repository menggunakan alur branch berikut:
 
 ## 6. Reset Kata Sandi
 
-Reset kata sandi tersedia untuk akun anggota dan petugas melalui email terdaftar. Login Google tetap tersedia; anggota yang mengatur ulang kata sandi juga dapat masuk menggunakan kata sandi lokal.
+Reset kata sandi tersedia untuk akun anggota dan petugas melalui email terdaftar. Login Google tetap tersedia, anggota yang mengatur ulang kata sandi juga dapat masuk menggunakan kata sandi lokal.
 
 Mailer lokal menggunakan `MAIL_MAILER=log`, sehingga email reset hanya dicatat ke log aplikasi. Agar email benar-benar terkirim di Railway, atur `MAIL_MAILER=smtp`, `MAIL_SCHEME=tls`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, dan `MAIL_FROM_NAME` sesuai penyedia SMTP. Atur `APP_URL=https://silaras-production-5702dae7.up.railway.app` pada Variables Railway agar tautan yang dibuat aplikasi (misalnya reset kata sandi dan URL storage) memakai domain publik terbaru. Jika login Google digunakan, atur `GOOGLE_REDIRECT_URI=https://silaras-production-5702dae7.up.railway.app/auth/google/callback` dan daftarkan URI yang sama sebagai Authorized redirect URI pada konfigurasi OAuth Google.
 
