@@ -44,7 +44,10 @@ class DendaController extends Controller
 
         $tagihan->load(['peminjaman.buku', 'pembayaran']);
 
-        return view('anggota.denda.show', compact('tagihan'));
+        return view('anggota.denda.show', [
+            'tagihan' => $tagihan,
+            'qrisImageUrl' => Storage::disk('s3')->url('qris/qris.png'),
+        ]);
     }
 
     public function lihatQris(TagihanDenda $tagihan)
@@ -56,14 +59,20 @@ class DendaController extends Controller
         );
 
         $path = 'qris/qris.png';
-        foreach (['s3', 'local'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
-                return Storage::disk($disk)->response($path, null, [
-                    'Content-Type' => 'image/png',
-                    'X-Content-Type-Options' => 'nosniff',
-                    'Cache-Control' => 'private, no-store',
-                ]);
-            }
+        $headers = [
+            'Content-Type' => 'image/png',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ];
+        $localDisk = Storage::disk('local');
+
+        if ($localDisk->exists($path)) {
+            return response()->file($localDisk->path($path), $headers);
+        }
+
+        $s3Disk = Storage::disk('s3');
+        if ($s3Disk->exists($path)) {
+            return $s3Disk->response($path, null, $headers);
         }
 
         Log::error('QRIS image file not found.', [
@@ -313,13 +322,14 @@ class DendaController extends Controller
         abort_unless($path, 404);
 
         foreach (['s3', 'local'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
-                return Storage::disk($disk)->response(
-                    $path,
-                    null,
-                    ['X-Content-Type-Options' => 'nosniff'],
-                    'inline'
-                );
+            $storage = Storage::disk($disk);
+            if ($storage->exists($path)) {
+                return response($storage->get($path), 200, [
+                    'Content-Type' => $storage->mimeType($path) ?: 'application/octet-stream',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'private, no-store',
+                    'Content-Disposition' => 'inline',
+                ]);
             }
         }
 

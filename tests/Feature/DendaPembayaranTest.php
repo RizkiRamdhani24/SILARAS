@@ -14,14 +14,13 @@ use App\Services\DendaService;
 use App\Services\LogAktivitasService;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\TestCase;
 
 class DendaPembayaranTest extends TestCase
@@ -220,6 +219,7 @@ class DendaPembayaranTest extends TestCase
     public function test_qris_image_is_private_and_available_only_to_the_bill_owner(): void
     {
         Storage::fake('s3');
+        Storage::fake('local');
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/iwAAAABJRU5ErkJggg==');
         Storage::disk('s3')->put('qris/qris.png', $png);
 
@@ -235,7 +235,7 @@ class DendaPembayaranTest extends TestCase
             ->get(route('anggota.denda.show', $bill))
             ->assertOk()
             ->assertSee('Bayar via QRIS')
-            ->assertSee('src="'.route('anggota.denda.qris', $bill->id_tagihan_denda, false).'"', false)
+            ->assertSee('src="'.Storage::disk('s3')->url('qris/qris.png').'"', false)
             ->assertSee('name="jumlah_pembayaran" value="100.00"', false)
             ->assertSee('readonly', false)
             ->assertSee('accept=".jpg,.jpeg,.png,image/jpeg,image/png"', false);
@@ -254,43 +254,42 @@ class DendaPembayaranTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_qris_image_uses_storage_stream_instead_of_local_path(): void
+    public function test_bundled_qris_asset_is_served_as_a_valid_png(): void
     {
+        Storage::fake('local');
+        Storage::fake('s3');
+        $png = file_get_contents(base_path('storage/app/private/qris/qris.png'));
+        $this->assertNotFalse($png);
+        Storage::disk('local')->put('qris/qris.png', $png);
+
         $member = $this->createMember('Anggota Pertama');
         $bill = $this->createBill($member);
-        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/iwAAAABJRU5ErkJggg==');
-        $disk = \Mockery::mock(FilesystemAdapter::class);
-        $disk->shouldReceive('exists')
-            ->once()
-            ->with('qris/qris.png')
-            ->andReturnTrue();
-        $disk->shouldReceive('response')
-            ->once()
-            ->with('qris/qris.png', null, [
-                'Content-Type' => 'image/png',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'private, no-store',
-            ])
-            ->andReturn(Response::make($png, 200, ['Content-Type' => 'image/png']));
-        $disk->shouldNotReceive('path');
-        Storage::shouldReceive('disk')
-            ->twice()
-            ->with('s3')
-            ->andReturn($disk);
-
-        $this->actingAs($member, 'anggota')
+        $response = $this->actingAs($member, 'anggota')
             ->get(route('anggota.denda.qris', $bill))
             ->assertOk()
-            ->assertContent($png);
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $binaryResponse = $response->baseResponse;
+        $this->assertInstanceOf(BinaryFileResponse::class, $binaryResponse);
+        $this->assertSame(
+            hash('sha256', $png),
+            hash_file('sha256', $binaryResponse->getFile()->getPathname())
+        );
+        $this->assertSame(
+            'image/png',
+            getimagesize($binaryResponse->getFile()->getPathname())['mime']
+        );
     }
 
-    public function test_qris_image_falls_back_to_local_storage_when_not_in_s3(): void
+    public function test_qris_image_falls_back_to_s3_when_local_file_is_missing(): void
     {
+        Storage::fake('s3');
         Storage::fake('local');
         $member = $this->createMember('Anggota Pertama');
         $bill = $this->createBill($member);
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/iwAAAABJRU5ErkJggg==');
-        Storage::disk('local')->put('qris/qris.png', $png);
+        Storage::disk('s3')->put('qris/qris.png', $png);
 
         $this->actingAs($member, 'anggota')
             ->get(route('anggota.denda.qris', $bill))
@@ -359,7 +358,8 @@ class DendaPembayaranTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Content-Disposition', 'inline; filename=bukti.png');
+            ->assertHeader('Content-Disposition', 'inline')
+            ->assertContent('proof image data');
     }
 
     public function test_staff_can_open_legacy_payment_proof_from_local_storage(): void
@@ -378,7 +378,8 @@ class DendaPembayaranTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Content-Disposition', 'inline; filename=bukti-lama.png');
+            ->assertHeader('Content-Disposition', 'inline')
+            ->assertContent('legacy proof image data');
     }
 
     public function test_member_cannot_submit_payment_for_another_members_bill(): void

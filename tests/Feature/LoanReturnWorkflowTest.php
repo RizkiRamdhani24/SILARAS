@@ -11,6 +11,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class LoanReturnWorkflowTest extends TestCase
@@ -468,7 +469,7 @@ class LoanReturnWorkflowTest extends TestCase
             ->get(route('anggota.denda.show', $billId))
             ->assertOk()
             ->assertSeeText('Bayar via QRIS')
-            ->assertSee('src="'.route('anggota.denda.qris', $billId, false).'"', false);
+            ->assertSee('src="'.Storage::disk('s3')->url('qris/qris.png').'"', false);
     }
 
     public function test_member_can_cancel_return_request_resubmit_and_petugas_can_confirm_only_once(): void

@@ -71,7 +71,7 @@
 
                     <div class="denda-qris-instructions">
                         <div class="denda-qris-image-wrap">
-                            <img src="{{ route('anggota.denda.qris', $tagihan->id_tagihan_denda, false) }}" alt="QRIS resmi SILARAS untuk pembayaran denda" width="420" height="560" loading="eager">
+                            <img src="{{ $qrisImageUrl }}" alt="QRIS resmi SILARAS untuk pembayaran denda" width="420" height="560" loading="eager">
                         </div>
                         <div class="denda-qris-steps">
                             <h3>Instruksi pembayaran</h3>
