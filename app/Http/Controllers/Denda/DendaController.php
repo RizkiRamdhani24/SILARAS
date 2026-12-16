@@ -10,6 +10,7 @@ use App\Models\TagihanDenda;
 use App\Services\DendaService;
 use App\Services\LogAktivitasService;
 use Carbon\Carbon;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -43,10 +44,12 @@ class DendaController extends Controller
         );
 
         $tagihan->load(['peminjaman.buku', 'pembayaran']);
+        /** @var FilesystemAdapter $s3Disk */
+        $s3Disk = Storage::disk('s3');
 
         return view('anggota.denda.show', [
             'tagihan' => $tagihan,
-            'qrisImageUrl' => Storage::disk('s3')->url('qris/qris.png'),
+            'qrisImageUrl' => $s3Disk->url('qris/qris.png'),
         ]);
     }
 
@@ -64,12 +67,14 @@ class DendaController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ];
+        /** @var FilesystemAdapter $localDisk */
         $localDisk = Storage::disk('local');
 
         if ($localDisk->exists($path)) {
             return response()->file($localDisk->path($path), $headers);
         }
 
+        /** @var FilesystemAdapter $s3Disk */
         $s3Disk = Storage::disk('s3');
         if ($s3Disk->exists($path)) {
             return $s3Disk->response($path, null, $headers);
@@ -322,8 +327,13 @@ class DendaController extends Controller
         abort_unless($path, 404);
 
         foreach (['s3', 'local'] as $disk) {
+            /** @var FilesystemAdapter $storage */
             $storage = Storage::disk($disk);
             if ($storage->exists($path)) {
+                if ($disk === 's3') {
+                    return redirect()->away($storage->url($path));
+                }
+
                 return response($storage->get($path), 200, [
                     'Content-Type' => $storage->mimeType($path) ?: 'application/octet-stream',
                     'X-Content-Type-Options' => 'nosniff',

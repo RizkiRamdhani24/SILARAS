@@ -13,8 +13,11 @@ use App\Models\TagihanDenda;
 use App\Services\DendaService;
 use App\Services\LogAktivitasService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -186,7 +189,7 @@ class DendaPembayaranTest extends TestCase
         $this->assertSame('menunggu_verifikasi', $payment->status_pembayaran);
         $this->assertSame('qris', $payment->metode_pembayaran);
         $this->assertNotNull($payment->bukti_pembayaran);
-        Storage::disk('s3')->assertExists($payment->bukti_pembayaran);
+        $this->assertTrue(Storage::disk('s3')->exists($payment->bukti_pembayaran));
         $this->assertSame(10000, app(DendaService::class)->sisaTagihanDalamSen($bill->fresh()));
         $this->assertSame('belum_lunas', $bill->fresh()->status_tagihan);
         $this->assertDatabaseHas('notifikasi', [
@@ -227,6 +230,10 @@ class DendaPembayaranTest extends TestCase
         $otherMember = $this->createMember('Anggota Kedua');
         $bill = $this->createBill($member);
         $otherBill = $this->createBill($otherMember);
+        /** @var FilesystemAdapter $s3Disk */
+        $s3Disk = Storage::disk('s3');
+        /** @var FilesystemAdapter $s3Disk */
+        $s3Disk = Storage::disk('s3');
 
         $this->get(route('anggota.denda.qris', $bill))
             ->assertRedirect(route('login'));
@@ -235,7 +242,7 @@ class DendaPembayaranTest extends TestCase
             ->get(route('anggota.denda.show', $bill))
             ->assertOk()
             ->assertSee('Bayar via QRIS')
-            ->assertSee('src="'.Storage::disk('s3')->url('qris/qris.png').'"', false)
+            ->assertSee('src="'.$s3Disk->url('qris/qris.png').'"', false)
             ->assertSee('name="jumlah_pembayaran" value="100.00"', false)
             ->assertSee('readonly', false)
             ->assertSee('accept=".jpg,.jpeg,.png,image/jpeg,image/png"', false);
@@ -342,7 +349,9 @@ class DendaPembayaranTest extends TestCase
         $staff = $this->createStaff();
         $bill = $this->createBill($member);
         $proofPath = 'bukti-pembayaran/bukti.png';
-        Storage::disk('s3')->put($proofPath, 'proof image data');
+        /** @var FilesystemAdapter $s3Disk */
+        $s3Disk = Storage::disk('s3');
+        $s3Disk->put($proofPath, 'proof image data');
         $payment = $this->createPayment($bill, $member, '100.00');
         $payment->update(['bukti_pembayaran' => $proofPath]);
         $this->actingAs($staff, 'petugas');
@@ -355,11 +364,7 @@ class DendaPembayaranTest extends TestCase
             );
 
         $this->get(route('petugas.denda.pembayaran.bukti', $payment))
-            ->assertOk()
-            ->assertHeader('Content-Type', 'image/png')
-            ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Content-Disposition', 'inline')
-            ->assertContent('proof image data');
+            ->assertRedirect($s3Disk->url($proofPath));
     }
 
     public function test_staff_can_open_legacy_payment_proof_from_local_storage(): void
@@ -481,7 +486,9 @@ class DendaPembayaranTest extends TestCase
         ])->assertSessionHasErrors('metode_pembayaran');
 
         $this->assertDatabaseCount('pembayaran_denda', 1);
-        auth('anggota')->logout();
+        /** @var StatefulGuard $anggotaGuard */
+        $anggotaGuard = Auth::guard('anggota');
+        $anggotaGuard->logout();
         $this->actingAs($staff, 'petugas');
 
         $this->patch(route('petugas.denda.pembayaran.verifikasi', PembayaranDenda::query()->firstOrFail()), [
