@@ -63,6 +63,23 @@ class MemberLoginTest extends TestCase
             ->assertSeeText('Dashboard Anggota');
     }
 
+    public function test_member_registration_redirects_to_login_without_signing_them_in(): void
+    {
+        $this->post(route('register'), [
+            'nama_anggota' => 'Anggota Baru',
+            'email_anggota' => 'anggota.baru@example.test',
+            'no_telp' => '08123456789',
+            'password' => 'Sandi-aman-123',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('status', 'Pendaftaran berhasil. Silakan masuk dengan akun Anda.');
+
+        $this->assertDatabaseHas('anggota', [
+            'email_anggota' => 'anggota.baru@example.test',
+        ]);
+        $this->assertGuest('anggota');
+        $this->assertGuest('petugas');
+    }
+
     public function test_member_sign_in_rejects_an_invalid_password(): void
     {
         Anggota::create([

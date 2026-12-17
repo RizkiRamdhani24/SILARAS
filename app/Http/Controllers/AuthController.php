@@ -108,13 +108,11 @@ class AuthController extends Controller
                 ->withInput($request->except(['password', 'password_confirmation']));
         }
 
-        $anggota = Anggota::create($data);
+        Anggota::create($data);
 
-        Auth::guard('petugas')->logout();
-        Auth::guard('anggota')->login($anggota);
-        $request->session()->regenerate();
-
-        return redirect()->route('anggota.dashboard');
+        return redirect()
+            ->route('login')
+            ->with('status', 'Pendaftaran berhasil. Silakan masuk dengan akun Anda.');
     }
 
     public function registerPetugas(Request $request)
@@ -138,13 +136,11 @@ class AuthController extends Controller
                 ->withInput($request->except('password'));
         }
 
-        $petugas = Petugas::create($data);
+        Petugas::create($data);
 
-        Auth::guard('anggota')->logout();
-        Auth::guard('petugas')->login($petugas);
-        $request->session()->regenerate();
-
-        return redirect()->route('petugas.dashboard');
+        return redirect()
+            ->route('petugas.login')
+            ->with('status', 'Pendaftaran petugas berhasil. Silakan masuk dengan akun Anda.');
     }
 
     public function logout(Request $request)

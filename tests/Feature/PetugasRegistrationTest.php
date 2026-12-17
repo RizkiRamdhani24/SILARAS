@@ -47,20 +47,22 @@ class PetugasRegistrationTest extends TestCase
             ->assertDontSee('shift');
     }
 
-    public function test_petugas_can_register_without_shift_column_and_password_is_hashed(): void
+    public function test_petugas_can_register_without_shift_column_and_must_sign_in_afterward(): void
     {
         $this->post(route('petugas.register'), [
             'nama_petugas' => 'Petugas Uji',
             'email_petugas' => 'petugas.ujian@example.test',
             'password' => 'Sandi-aman-123',
-        ])->assertRedirect(route('petugas.dashboard'));
+        ])->assertRedirect(route('petugas.login'))
+            ->assertSessionHas('status', 'Pendaftaran petugas berhasil. Silakan masuk dengan akun Anda.');
 
         $petugas = Petugas::where('email_petugas', 'petugas.ujian@example.test')->firstOrFail();
 
         $this->assertFalse(Schema::hasColumn('petugas', 'shift'));
         $this->assertNotSame('Sandi-aman-123', $petugas->password);
         $this->assertTrue(Hash::check('Sandi-aman-123', $petugas->password));
-        $this->assertAuthenticatedAs($petugas, 'petugas');
+        $this->assertGuest('petugas');
+        $this->assertGuest('anggota');
     }
 
     public function test_shift_removal_migration_drops_the_column_and_can_be_rolled_back(): void
